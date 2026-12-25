@@ -22,6 +22,7 @@ const searchBox = document.getElementById("search-box");
 const filterCategory = document.getElementById("filter-category");
 const overlay = document.getElementById("modal-overlay");
 const claimOverlay = document.getElementById("claim-overlay");
+const adminLoginOverlay = document.getElementById("admin-login-overlay");
 const notifBox = document.getElementById("notif-box");
 const notifList = document.getElementById("notif-list");
 const notifSummary = document.getElementById("notif-summary");
@@ -33,6 +34,13 @@ let currentItem = null;
 let claimItem = null;
 let matches = [];
 let currentView = "home";
+let isAdmin = false;
+
+async function loadAdminState() {
+  const res = await fetch("/api/admin/me");
+  const data = await res.json();
+  isAdmin = data.admin === true;
+}
 
 async function loadItems() {
   const params = new URLSearchParams();
@@ -51,7 +59,13 @@ async function loadMatches() {
 }
 
 async function loadAdmin() {
+  if (!isAdmin) return;
   const res = await fetch("/api/admin/items");
+  if (!res.ok) {
+    isAdmin = false;
+    adminBody.innerHTML = "";
+    return;
+  }
   renderAdmin(await res.json());
 }
 
@@ -249,15 +263,18 @@ function render(items) {
     viewBtn.textContent = "ดูรายละเอียด";
     viewBtn.addEventListener("click", () => openDetail(item));
 
-    const del = document.createElement("button");
-    del.className = "delete-btn";
-    del.textContent = "ลบ";
-    del.addEventListener("click", async () => {
-      await fetch("/api/items/" + item.id, { method: "DELETE" });
-      refreshAll();
-    });
+    buttons.appendChild(viewBtn);
 
-    buttons.append(viewBtn, del);
+    if (isAdmin) {
+      const del = document.createElement("button");
+      del.className = "delete-btn";
+      del.textContent = "ลบ";
+      del.addEventListener("click", async () => {
+        await fetch("/api/items/" + item.id, { method: "DELETE" });
+        refreshAll();
+      });
+      buttons.appendChild(del);
+    }
     body.appendChild(buttons);
 
     li.appendChild(body);
@@ -465,9 +482,18 @@ function openDetail(item) {
   } else {
     pickup.classList.add("hidden");
   }
-  document.getElementById("detail-status-select").value = STATUS_LABELS[item.status]
-    ? item.status
-    : "searching";
+  const statusText = document.getElementById("detail-status-text");
+  const statusLabelEl = document.getElementById("detail-status-label");
+  const saveBtn = document.getElementById("save-status");
+  statusText.textContent = "สถานะ: " + statusLabel(item);
+  statusText.classList.toggle("hidden", isAdmin);
+  statusLabelEl.classList.toggle("hidden", !isAdmin);
+  saveBtn.classList.toggle("hidden", !isAdmin);
+  if (isAdmin) {
+    document.getElementById("detail-status-select").value = STATUS_LABELS[item.status]
+      ? item.status
+      : "searching";
+  }
   overlay.classList.remove("hidden");
 }
 
@@ -542,6 +568,7 @@ document.getElementById("submit-claim").addEventListener("click", async () => {
 document.getElementById("claim-done").addEventListener("click", closeClaim);
 
 function setView(name) {
+  if (name === "admin" && !isAdmin) name = "home";
   currentView = name;
   document.getElementById("view-home").classList.toggle("hidden", name !== "home");
   document.getElementById("view-admin").classList.toggle("hidden", name !== "admin");
@@ -551,6 +578,10 @@ function setView(name) {
 
 tabs.forEach((t) =>
   t.addEventListener("click", () => {
+    if (t.dataset.view === "admin" && !isAdmin) {
+      openAdminLogin();
+      return;
+    }
     location.hash = t.dataset.view === "admin" ? "#admin" : "#home";
   })
 );
@@ -569,5 +600,44 @@ document.getElementById("seed-demo").addEventListener("click", async () => {
   refreshAll();
 });
 
-setView(location.hash === "#admin" ? "admin" : "home");
-refreshAll();
+function openAdminLogin() {
+  document.getElementById("admin-password").value = "";
+  document.getElementById("admin-login-error").classList.add("hidden");
+  adminLoginOverlay.classList.remove("hidden");
+}
+
+function closeAdminLogin() {
+  adminLoginOverlay.classList.add("hidden");
+}
+
+document.getElementById("admin-login-close").addEventListener("click", closeAdminLogin);
+
+adminLoginOverlay.addEventListener("click", (event) => {
+  if (event.target === adminLoginOverlay) closeAdminLogin();
+});
+
+document.getElementById("do-admin-login").addEventListener("click", async () => {
+  const password = document.getElementById("admin-password").value;
+  const res = await fetch("/api/admin/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    const err = document.getElementById("admin-login-error");
+    err.textContent = data.error ?? "รหัสผ่านไม่ถูกต้อง";
+    err.classList.remove("hidden");
+    return;
+  }
+  isAdmin = true;
+  closeAdminLogin();
+  location.hash = "#admin";
+  setView("admin");
+  refreshAll();
+});
+
+loadAdminState().then(() => {
+  setView(location.hash === "#admin" ? "admin" : "home");
+  refreshAll();
+});

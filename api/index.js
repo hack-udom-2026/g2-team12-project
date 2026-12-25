@@ -9,6 +9,7 @@ app.use(express.json({ limit: "5mb" }));
 const CATEGORIES = ["bag", "phone", "stationery", "bottle", "other"];
 const STATUSES = ["searching", "found", "pending", "returned"];
 const PUBLIC_COLS = "id, name, place, date, type, category, image, status";
+const ADMIN_PASSWORD = "schoolfind2026";
 
 let ready = null;
 function getDB() {
@@ -63,6 +64,34 @@ function cleanText(value, max) {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 
+function toHex(buffer) {
+  return [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function parseCookies(req) {
+  const cookies = {};
+  for (const part of (req.headers.cookie ?? "").split(";")) {
+    const idx = part.indexOf("=");
+    if (idx > 0) cookies[part.slice(0, idx).trim()] = part.slice(idx + 1).trim();
+  }
+  return cookies;
+}
+
+let adminTokenPromise = null;
+function adminToken() {
+  if (!adminTokenPromise) {
+    adminTokenPromise = crypto.subtle
+      .digest("SHA-256", new TextEncoder().encode(ADMIN_PASSWORD))
+      .then(toHex);
+  }
+  return adminTokenPromise;
+}
+
+async function isAdmin(req) {
+  const token = parseCookies(req).admin;
+  return token !== undefined && token === (await adminToken());
+}
+
 function bigrams(text) {
   const clean = text.replace(/\s+/g, "").toLowerCase();
   const set = new Set();
@@ -110,6 +139,9 @@ app.get("/api/stats", async (req, res) => {
 });
 
 app.post("/api/demo-seed", async (req, res) => {
+  if (!(await isAdmin(req))) {
+    return res.status(401).json({ error: "ต้องเข้าสู่ระบบผู้ดูแลก่อน" });
+  }
   await getDB();
   const existing = await env.DB.prepare("SELECT id FROM items LIMIT 1").first();
   if (existing) {
@@ -171,7 +203,27 @@ app.get("/api/matches", async (req, res) => {
   res.json(result);
 });
 
+app.post("/api/admin/login", async (req, res) => {
+  const { password } = req.body ?? {};
+  if (typeof password !== "string" || password !== ADMIN_PASSWORD) {
+    return res.status(401).json({ error: "รหัสผ่านไม่ถูกต้อง" });
+  }
+  const token = await adminToken();
+  res.setHeader(
+    "Set-Cookie",
+    "admin=" + token + "; HttpOnly; Path=/; SameSite=Lax; Max-Age=86400"
+  );
+  res.json({ ok: true });
+});
+
+app.get("/api/admin/me", async (req, res) => {
+  res.json({ admin: await isAdmin(req) });
+});
+
 app.get("/api/admin/items", async (req, res) => {
+  if (!(await isAdmin(req))) {
+    return res.status(401).json({ error: "ต้องเข้าสู่ระบบผู้ดูแลก่อน" });
+  }
   await getDB();
   const { results } = await env.DB.prepare("SELECT * FROM items ORDER BY id DESC").all();
   res.json(results);
@@ -230,6 +282,9 @@ app.post("/api/items/:id/claim", async (req, res) => {
 });
 
 app.put("/api/items/:id", async (req, res) => {
+  if (!(await isAdmin(req))) {
+    return res.status(401).json({ error: "ต้องเข้าสู่ระบบผู้ดูแลก่อน" });
+  }
   await getDB();
   const id = Number(req.params.id);
   const { name, place, date, type, category, image, status } = req.body ?? {};
@@ -296,6 +351,9 @@ app.put("/api/items/:id", async (req, res) => {
 });
 
 app.delete("/api/items/:id", async (req, res) => {
+  if (!(await isAdmin(req))) {
+    return res.status(401).json({ error: "ต้องเข้าสู่ระบบผู้ดูแลก่อน" });
+  }
   await getDB();
   const { meta } = await env.DB.prepare("DELETE FROM items WHERE id = ?")
     .bind(Number(req.params.id))

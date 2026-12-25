@@ -143,7 +143,8 @@
       <p id="detail-place"></p>
       <p id="detail-date"></p>
       <p id="detail-pickup" class="pickup-text hidden"></p>
-      <label>สถานะ
+      <p id="detail-status-text"></p>
+      <label id="detail-status-label">สถานะ
         <select id="detail-status-select">
           <option value="searching">กำลังตามหา</option>
           <option value="found">พบแล้ว</option>
@@ -180,6 +181,21 @@
         <div class="modal-buttons">
           <button id="claim-done">ปิด</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="admin-login-overlay" class="modal-overlay hidden">
+    <div class="modal">
+      <h3>เข้าสู่ระบบผู้ดูแล</h3>
+      <p>ใส่รหัสผ่านผู้ดูแลเพื่อเข้าหน้า Admin Dashboard (จำไว้ 1 วัน ต่อเบราว์เซอร์)</p>
+      <label>รหัสผ่านผู้ดูแล
+        <input id="admin-password" type="password">
+      </label>
+      <p id="admin-login-error" class="auth-error hidden"></p>
+      <div class="modal-buttons">
+        <button id="do-admin-login">เข้าสู่ระบบ</button>
+        <button id="admin-login-close" class="secondary">ปิด</button>
       </div>
     </div>
   </div>

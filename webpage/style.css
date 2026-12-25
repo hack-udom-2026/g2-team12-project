@@ -689,6 +689,12 @@ td img {
   transform: none;
 }
 
+.auth-error {
+  color: #e11d48;
+  font-size: 0.88rem;
+  margin: 6px 0;
+}
+
 @media (min-width: 960px) {
   #view-home {
     display: grid;
