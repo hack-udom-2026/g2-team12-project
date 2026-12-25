@@ -1,0 +1,14 @@
+CREATE TABLE IF NOT EXISTS items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  place TEXT NOT NULL DEFAULT '',
+  date TEXT NOT NULL DEFAULT '',
+  type TEXT NOT NULL DEFAULT 'lost',
+  category TEXT NOT NULL DEFAULT 'other',
+  image TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'searching',
+  secret TEXT NOT NULL DEFAULT '',
+  claim_by TEXT NOT NULL DEFAULT '',
+  claim_note TEXT NOT NULL DEFAULT '',
+  reporter TEXT NOT NULL DEFAULT ''
+);

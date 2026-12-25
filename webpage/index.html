@@ -3,11 +3,186 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>การบ้านของฉัน</title>
+  <title>SchoolFind — ตามหาของหายในโรงเรียน</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>การบ้านของฉัน</h1>
+  <header>
+    <h1>SchoolFind</h1>
+    <p>ระบบตามหาของหายในโรงเรียน</p>
+    <div id="success-pill" class="success-pill hidden"></div>
+  </header>
+
+  <div class="howto-wrap">
+    <details class="howto" open>
+      <summary>วิธีใช้งาน / เกี่ยวกับ SchoolFind</summary>
+      <ol>
+        <li>แจ้ง "ของหาย" หรือ "พบของ" ผ่านฟอร์ม — ใส่ "ชื่อของ" กับ "หมวดหมู่" ให้ชัด ระบบจะจับคู่ให้เอง (จำวันที่/สถานที่ไม่ได้ ปล่อยว่างได้)</li>
+        <li>ผู้พบใส่ "รายละเอียดลับ" (จุดจำเพาะที่มีเจ้าของเท่านั้นที่รู้) เพื่อป้องกันคนแอบอ้าง</li>
+        <li>เมื่อมีคู่ที่อาจตรงกัน กล่อง "การแจ้งเตือน" จะขึ้นมา เจ้าของกด "อ้างสิทธิ์" แล้วกรอกคำอธิบาย รอครูตรวจสอบและอนุมัติ</li>
+        <li>รับของคืนที่ ห้อง 5/3 อาคารนุรฟาตีมะห์ เวลา 9:00–15:50 พร้อมบัตรนักเรียน</li>
+      </ol>
+    </details>
+  </div>
+
+  <main>
+    <nav class="tabs">
+      <button class="tab active" data-view="home">หน้าหลัก</button>
+      <button class="tab" data-view="admin">Admin Dashboard</button>
+    </nav>
+
+    <div id="view-home">
+      <section class="form-box">
+        <h2>แจ้งของหาย / พบของ</h2>
+        <form id="report-form">
+          <label>ชื่อของ
+            <input id="item-name" placeholder="เช่น กระเป๋าสีน้ำเงิน" required>
+          </label>
+          <label>สถานที่
+            <input id="item-place" placeholder="เช่น โรงยิม, ห้อง 3-1">
+          </label>
+          <label>วันที่และเวลาที่หาย/พบ
+            <input type="datetime-local" id="item-date">
+          </label>
+          <label>ประเภท
+            <select id="item-type">
+              <option value="lost">ของหาย</option>
+              <option value="found">พบของ</option>
+            </select>
+          </label>
+          <label>หมวดหมู่
+            <select id="item-category" required>
+              <option value="" disabled selected>เลือกหมวดหมู่</option>
+              <option value="bag">กระเป๋า</option>
+              <option value="phone">โทรศัพท์</option>
+              <option value="stationery">เครื่องเขียน</option>
+              <option value="bottle">ขวดน้ำ</option>
+              <option value="other">อื่นๆ</option>
+            </select>
+        </label>
+        <label>ชื่อผู้แจ้ง (ปล่อยว่างได้)
+          <input id="item-reporter" placeholder="เช่น สมชาย ม.4/2 เพื่อให้ครูติดต่อกลับ">
+        </label>
+        <label>รายละเอียดลับ (ใช้ตรวจสอบเจ้าของ ไม่แสดงต่อสาธารณะ)
+          <input id="item-secret" placeholder="เช่น มีสติกเกอร์แมวติดข้างใน">
+        </label>
+        <label>รูปภาพ (ถ้ามี)
+            <input type="file" id="item-image" accept="image/*">
+          </label>
+          <button type="submit">แจ้ง</button>
+        </form>
+      </section>
+
+      <section>
+        <div id="notif-box" class="notif-box hidden">
+          <strong>การแจ้งเตือน</strong>
+          <p id="notif-summary"></p>
+          <ul id="notif-list"></ul>
+        </div>
+        <h2>รายการทั้งหมด</h2>
+        <div class="search-bar">
+          <input id="search-box" placeholder="ค้นหาชื่อของ หรือสถานที่">
+          <select id="filter-category">
+            <option value="all">ทุกหมวดหมู่</option>
+            <option value="bag">กระเป๋า</option>
+            <option value="phone">โทรศัพท์</option>
+            <option value="stationery">เครื่องเขียน</option>
+            <option value="bottle">ขวดน้ำ</option>
+            <option value="other">อื่นๆ</option>
+          </select>
+        </div>
+        <ul id="item-list"></ul>
+      </section>
+    </div>
+
+    <section id="view-admin" class="hidden">
+      <h2>Admin Dashboard</h2>
+      <div class="admin-tools">
+        <button id="seed-demo" class="table-btn">เพิ่มข้อมูลตัวอย่าง (สำหรับสาธิต)</button>
+      </div>
+      <div class="stats">
+        <div class="stat-box"><span id="stat-total">0</span>รายการทั้งหมด</div>
+        <div class="stat-box"><span id="stat-searching">0</span>กำลังตามหา</div>
+        <div class="stat-box"><span id="stat-pending">0</span>รอตรวจสอบ</div>
+        <div class="stat-box"><span id="stat-found">0</span>พบแล้ว</div>
+        <div class="stat-box"><span id="stat-returned">0</span>ส่งคืนแล้ว</div>
+      </div>
+      <h3>คู่ที่อาจตรงกัน</h3>
+      <ul id="admin-match-list"></ul>
+      <h3>รายการทั้งหมด</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>รูป</th>
+              <th>ชื่อ</th>
+              <th>ประเภท</th>
+              <th>หมวดหมู่</th>
+              <th>สถานที่</th>
+              <th>วันที่</th>
+              <th>ผู้แจ้ง</th>
+              <th>สถานะ</th>
+              <th>รายละเอียดลับ</th>
+              <th>การอ้างสิทธิ์</th>
+              <th>จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="admin-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal">
+      <img id="detail-image" alt="รูปสิ่งของ">
+      <div id="detail-placeholder" class="hidden">ไม่มีรูปภาพ</div>
+      <h3 id="detail-name"></h3>
+      <p id="detail-type"></p>
+      <p id="detail-category"></p>
+      <p id="detail-place"></p>
+      <p id="detail-date"></p>
+      <p id="detail-pickup" class="pickup-text hidden"></p>
+      <label>สถานะ
+        <select id="detail-status-select">
+          <option value="searching">กำลังตามหา</option>
+          <option value="found">พบแล้ว</option>
+          <option value="pending">รอตรวจสอบ</option>
+          <option value="returned">ส่งคืนแล้ว</option>
+        </select>
+      </label>
+      <div class="modal-buttons">
+        <button id="save-status">บันทึกสถานะ</button>
+        <button id="close-modal" class="secondary">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="claim-overlay" class="modal-overlay hidden">
+    <div class="modal">
+      <h3>อ้างสิทธิ์สิ่งของ: <span id="claim-item-name"></span></h3>
+      <div id="claim-form-part">
+        <p>ครูผู้ดูแลจะใช้คำอธิบายนี้ตรวจสอบกับรายละเอียดลับก่อนคืนของ</p>
+        <label>ชื่อผู้อ้าง
+          <input id="claim-by" placeholder="ชื่อ-ชั้น เช่น สมชาย ม.4/2">
+        </label>
+        <label>ของชิ้นนี้มีจุดจำเพาะอะไรบ้าง
+          <textarea id="claim-note" rows="3" placeholder="เช่น มีสติกเกอร์แมว ปากซิปมีรอย"></textarea>
+        </label>
+        <div class="modal-buttons">
+          <button id="submit-claim">ส่งคำขอ</button>
+          <button id="cancel-claim" class="secondary">ยกเลิก</button>
+        </div>
+      </div>
+      <div id="claim-success-part" class="hidden">
+        <p>ส่งคำขอเรียบร้อย ครูจะตรวจสอบคำอธิบายของคุณกับรายละเอียดลับ</p>
+        <p class="pickup-text">เมื่ออนุมัติ มารับของได้ที่ <strong id="claim-pickup-point"></strong> (นำบัตรนักเรียนมาด้วย)</p>
+        <div class="modal-buttons">
+          <button id="claim-done">ปิด</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script src="script.js"></script>
 </body>
