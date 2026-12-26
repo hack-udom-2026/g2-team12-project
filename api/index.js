@@ -108,12 +108,6 @@ function similarity(a, b) {
   return (2 * common) / (A.size + B.size);
 }
 
-const FAKE_LOST_ITEMS = [
-  { id: 9001, name: "ร่มพับสีกรมท่าด้ายแดง", place: "โรงอาหาร", date: "2026-12-25T11:20", type: "lost", category: "other", image: "", status: "searching" },
-  { id: 9002, name: "กล่องดินสอไม้ลายการ์ตูน", place: "ห้อง 3-2", date: "2026-12-25T13:45", type: "lost", category: "stationery", image: "", status: "searching" },
-  { id: 9003, name: "นาฬิกาข้อมือสายซิลิโคนสีชมพู", place: "ห้องสมุด", date: "2026-12-24T09:30", type: "lost", category: "other", image: "", status: "searching" },
-];
-
 app.get("/api/items", async (req, res) => {
   await getDB();
   const q = typeof req.query.q === "string" ? req.query.q.trim().toLowerCase() : "";
@@ -132,12 +126,7 @@ app.get("/api/items", async (req, res) => {
   if (where.length > 0) sql += " WHERE " + where.join(" AND ");
   sql += " ORDER BY id DESC";
   const { results } = await env.DB.prepare(sql).bind(...params).all();
-  const fake = FAKE_LOST_ITEMS.filter((item) => {
-    if (q !== "" && !item.name.toLowerCase().includes(q) && !item.place.toLowerCase().includes(q)) return false;
-    if (category !== "" && category !== "all" && item.category !== category) return false;
-    return true;
-  });
-  res.json(fake.concat(results));
+  res.json(results);
 });
 
 app.get("/api/stats", async (req, res) => {
@@ -246,12 +235,21 @@ app.post("/api/items", async (req, res) => {
   if (typeof name !== "string" || name.trim() === "") {
     return res.status(400).json({ error: "กรุณากรอกชื่อของ" });
   }
+  const trimmedName = name.trim();
+  const duplicate = await env.DB.prepare(
+    "SELECT id FROM items WHERE LOWER(TRIM(name)) = LOWER(?) LIMIT 1"
+  )
+    .bind(trimmedName)
+    .first();
+  if (duplicate) {
+    return res.status(409).json({ error: "ของหายนี้จดไว้แล้ว" });
+  }
   const item = await env.DB.prepare(
     "INSERT INTO items (name, place, date, type, category, image, status, secret, reporter) VALUES (?, ?, ?, ?, ?, ?, 'searching', ?, ?) RETURNING " +
       PUBLIC_COLS
   )
     .bind(
-      name.trim(),
+      trimmedName,
       typeof place === "string" ? place.trim() : "",
       cleanDate(date),
       type === "found" ? "found" : "lost",

@@ -219,7 +219,8 @@ form.addEventListener("submit", async (event) => {
     body: JSON.stringify({ name, place, date, type, category, image, secret, reporter }),
   });
   if (!res.ok) {
-    alert("ส่งไม่สำเร็จ");
+    const data = await res.json().catch(() => ({}));
+    alert(data.error ?? "ส่งไม่สำเร็จ");
     return;
   }
   const newItem = await res.json();
