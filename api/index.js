@@ -108,6 +108,12 @@ function similarity(a, b) {
   return (2 * common) / (A.size + B.size);
 }
 
+const FAKE_LOST_ITEMS = [
+  { id: 9001, name: "ร่มพับสีกรมท่าด้ายแดง", place: "โรงอาหาร", date: "2026-12-25T11:20", type: "lost", category: "other", image: "", status: "searching" },
+  { id: 9002, name: "กล่องดินสอไม้ลายการ์ตูน", place: "ห้อง 3-2", date: "2026-12-25T13:45", type: "lost", category: "stationery", image: "", status: "searching" },
+  { id: 9003, name: "นาฬิกาข้อมือสายซิลิโคนสีชมพู", place: "ห้องสมุด", date: "2026-12-24T09:30", type: "lost", category: "other", image: "", status: "searching" },
+];
+
 app.get("/api/items", async (req, res) => {
   await getDB();
   const q = typeof req.query.q === "string" ? req.query.q.trim().toLowerCase() : "";
@@ -126,7 +132,12 @@ app.get("/api/items", async (req, res) => {
   if (where.length > 0) sql += " WHERE " + where.join(" AND ");
   sql += " ORDER BY id DESC";
   const { results } = await env.DB.prepare(sql).bind(...params).all();
-  res.json(results);
+  const fake = FAKE_LOST_ITEMS.filter((item) => {
+    if (q !== "" && !item.name.toLowerCase().includes(q) && !item.place.toLowerCase().includes(q)) return false;
+    if (category !== "" && category !== "all" && item.category !== category) return false;
+    return true;
+  });
+  res.json(fake.concat(results));
 });
 
 app.get("/api/stats", async (req, res) => {
