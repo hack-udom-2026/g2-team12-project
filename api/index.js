@@ -235,14 +235,17 @@ app.post("/api/items", async (req, res) => {
   if (typeof name !== "string" || name.trim() === "") {
     return res.status(400).json({ error: "กรุณากรอกชื่อของ" });
   }
+  const itemType = type === "found" ? "found" : "lost";
   const trimmedName = name.trim();
-  const duplicate = await env.DB.prepare(
-    "SELECT id FROM items WHERE LOWER(TRIM(name)) = LOWER(?) LIMIT 1"
-  )
-    .bind(trimmedName)
-    .first();
-  if (duplicate) {
-    return res.status(409).json({ error: "ของหายนี้จดไว้แล้ว" });
+  if (itemType === "lost") {
+    const duplicate = await env.DB.prepare(
+      "SELECT id FROM items WHERE type = 'lost' AND LOWER(TRIM(name)) = LOWER(?) LIMIT 1"
+    )
+      .bind(trimmedName)
+      .first();
+    if (duplicate) {
+      return res.status(409).json({ error: "ของหายนี้จดไว้แล้ว" });
+    }
   }
   const item = await env.DB.prepare(
     "INSERT INTO items (name, place, date, type, category, image, status, secret, reporter) VALUES (?, ?, ?, ?, ?, ?, 'searching', ?, ?) RETURNING " +
@@ -252,7 +255,7 @@ app.post("/api/items", async (req, res) => {
       trimmedName,
       typeof place === "string" ? place.trim() : "",
       cleanDate(date),
-      type === "found" ? "found" : "lost",
+      itemType,
       CATEGORIES.includes(category) ? category : "other",
       cleanImage(image),
       cleanText(secret, 500),
