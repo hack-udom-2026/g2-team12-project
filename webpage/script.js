@@ -36,6 +36,62 @@ let matches = [];
 let currentView = "home";
 let isAdmin = false;
 
+const BOY_LINES = [
+  "ของหายเรื่องของพี่ รีบแจ้ง!",
+  "เดี๋ยวพี่หาให้ อย่าเครียดนะ",
+  "ใครพบของ ฝากแจ้งด้วยนะ",
+  "ตรวจกระเป๋าก่อนกลับบ้านนะ",
+  "ยิ่งแจ้งเร็ว ยิ่งหาเจอไว!",
+];
+
+const GIRL_LINES = [
+  "เขียนชื่อบนของ ช่วยได้เยอะนะ",
+  "พบของแล้วฝากห้อง 5/3 ได้เลย",
+  "หวังว่าทุกคนได้ของคืนเร็วๆ นะ",
+  "อย่าเก็บของคนอื่นไว้คนเดียวนะ",
+  "ของมีค่า อย่าวางไว้ที่โล่งๆ",
+];
+
+const CONFETTI_COLORS = ["#f9a8d4", "#c4b5fd", "#a7f3d0", "#fde68a", "#bfdbfe", "#ffffff", "#fbcfe8"];
+
+function setupSpeech(id, lines) {
+  const el = document.getElementById(id);
+  let current = -1;
+  const pick = () => {
+    let i = Math.floor(Math.random() * lines.length);
+    if (i === current) i = (i + 1) % lines.length;
+    current = i;
+    return lines[i];
+  };
+  el.textContent = pick();
+  setInterval(() => {
+    el.classList.add("fade");
+    setTimeout(() => {
+      el.textContent = pick();
+      el.classList.remove("fade");
+    }, 300);
+  }, 5000);
+}
+
+function celebrate() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (let i = 0; i < 70; i++) {
+    const piece = document.createElement("div");
+    piece.className = "confetti";
+    piece.style.left = Math.random() * 100 + "vw";
+    piece.style.background = CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
+    piece.style.width = 6 + Math.random() * 6 + "px";
+    piece.style.height = 6 + Math.random() * 5 + "px";
+    if (Math.random() < 0.35) piece.style.borderRadius = "50%";
+    piece.style.setProperty("--dx", Math.random() * 160 - 80 + "px");
+    piece.style.setProperty("--r", 360 + Math.random() * 720 + "deg");
+    piece.style.animationDuration = 2.4 + Math.random() * 1.2 + "s";
+    piece.style.animationDelay = Math.random() * 0.5 + "s";
+    document.body.appendChild(piece);
+    setTimeout(() => piece.remove(), 4500);
+  }
+}
+
 async function loadAdminState() {
   const res = await fetch("/api/admin/me");
   const data = await res.json();
@@ -382,6 +438,7 @@ function renderAdmin(items) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: select.value }),
       });
+      if (select.value === "returned") celebrate();
       refreshAll();
     });
     tdStatus.appendChild(select);
@@ -421,6 +478,7 @@ function renderAdmin(items) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ status: "returned" }),
         });
+        celebrate();
         refreshAll();
       });
       const reject = document.createElement("button");
@@ -516,6 +574,7 @@ document.getElementById("save-status").addEventListener("click", async () => {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ status }),
   });
+  if (status === "returned") celebrate();
   closeDetail();
   refreshAll();
 });
@@ -636,6 +695,9 @@ document.getElementById("do-admin-login").addEventListener("click", async () => 
   setView("admin");
   refreshAll();
 });
+
+setupSpeech("speech-boy", BOY_LINES);
+setupSpeech("speech-girl", GIRL_LINES);
 
 loadAdminState().then(() => {
   setView(location.hash === "#admin" ? "admin" : "home");
