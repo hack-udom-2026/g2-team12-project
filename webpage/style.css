@@ -180,6 +180,7 @@ header::after {
   font-weight: 600;
   line-height: 1.45;
   text-align: center;
+  overflow-wrap: break-word;
   box-shadow: 0 3px 0 #fbcfe8, 0 10px 24px rgba(124, 58, 237, 0.18);
   pointer-events: none;
   transition: opacity 0.3s ease;
@@ -1064,7 +1065,7 @@ td img {
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   header::after {
     background-position: 34% 4%, 66% 7%;
     background-size: 18px, 15px;
@@ -1127,6 +1128,18 @@ td img {
   .speech-girl::before {
     left: auto;
     right: 6px;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 900px) {
+  .mascot {
+    width: 96px;
+    height: 117px;
+  }
+
+  .speech {
+    max-width: 40vw;
+    font-size: 0.85rem;
   }
 }
 
